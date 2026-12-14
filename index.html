@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#3a7d44">
 <title>Gioco del quartiere</title>
-<meta name="claude:search" content="Un gioco dell'oca ambientato in un quartiere, da 2 a 4 giocatori sullo stesso telefono. Il tabellone di 63 caselle è una strada di case colorate con biciclette, autobus, bar, cantieri, deviazioni, semafori e un cane; si tira il dado e le pedine avanzano fino alla festa in piazza. Gioco da tavolo classico, personalizzabile.">
+<meta name="claude:search" content="Un gioco dell'oca ambientato in un quartiere, da 2 a 4 giocatori sullo stesso telefono. Il tabellone è una strada di 63 caselle che serpeggia tra case, parchi, bar e pub, con biciclette, autobus, bar, cantieri, deviazioni, semafori e un cane; si tira il dado e le pedine avanzano fino alla festa in piazza. Gioco da tavolo classico, personalizzabile.">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#3a7d44;--ink:#1d1a16;--card:#fff8e7;--acc:#f2b632}
@@ -14,11 +14,12 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px);min-height:100dvh}
 main{max-width:640px;margin:0 auto;display:grid;gap:10px}
 h1{margin:0;color:#fff;font-size:clamp(28px,8vw,40px);line-height:1.05;text-align:center}
-#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;background:#4a4f57;padding:6px;border:3px dashed #e9e4d4;border-radius:14px}
-.c{aspect-ratio:1;border-radius:7px;background:var(--card);position:relative;display:grid;place-items:center;font-size:clamp(9px,2.6vw,13px);overflow:hidden}
+#board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px;background:#7cbf6a;padding:6px;border-radius:14px}
+.s{aspect-ratio:1;display:grid;place-items:center;font-size:clamp(18px,6vw,32px);line-height:1}
+.c{aspect-ratio:1;border-radius:6px;background:#d9d6cf;box-shadow:inset 0 -3px 0 #a9a49a;position:relative;display:grid;place-items:center;font-size:clamp(9px,2.6vw,13px);overflow:hidden}
 .c i{position:absolute;top:2px;left:4px;font-style:normal;font-weight:700;opacity:.55}
 .c span{font-size:clamp(16px,5vw,26px);line-height:1}
-.c:nth-child(4n+1){background:#fde3d0}.c:nth-child(4n+2){background:#dcebf7}.c:nth-child(4n+3){background:#fbf0c4}.c.sp{background:#c9ecc3}.c.bad{background:#f7c3b6}.c.end{background:var(--acc)}
+.c.sp{background:#c9ecc3}.c.bad{background:#f7c3b6}.c.end{background:var(--acc)}
 .pw{position:absolute;bottom:2px;right:2px;left:2px;display:flex;flex-wrap:wrap;gap:1px;justify-content:flex-end}
 .p{width:clamp(9px,2.6vw,14px);aspect-ratio:1;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 2px #0006}
 #panel{background:var(--card);border-radius:14px;padding:14px;display:grid;gap:10px}
@@ -65,7 +66,12 @@ const CONFIG={
   defaultNames:['Rosso','Blu','Giallo','Viola'],
   geeseIcon:'🚲',geeseText:'Pista ciclabile! Pedali avanti di altre',
   geese:[5,9,14,18,23,27,32,36,41,45,50,54,59],
+  cols:9,
+  /* Cosa c'è tra una strada e l'altra: case, parchi, bar, pub... */
+  scenery:['🏠','🌳','🏡','🍺','🌲','☕','🏘️','⛲','🏠','🍻','🌳','🏪','🏡','🌷','🍕','🌳'],
   special:{
+    24:{icon:'🌳',text:'Scorciatoia nel parco: vai alla casella 30.',to:30},
+    37:{icon:'🍺',text:'Al pub un amico ti offre un passaggio: vai alla casella 40.',to:40},
     6:{icon:'🚌',text:"Prendi l'autobus: scendi alla casella 12.",to:12},
     19:{icon:'☕',text:'Ti fermi al bar a chiacchierare: salti un turno.',skip:1},
     31:{icon:'🚧',text:'Lavori in corso: resti qui finché un altro non arriva ad aiutarti.',wait:true},
@@ -79,8 +85,12 @@ const $=id=>document.getElementById(id);
 let pl=[],cur=0,busy=false;
 const kind=n=>n===CONFIG.last?'end':CONFIG.special[n]?((CONFIG.special[n].to>n||CONFIG.special[n].again)?'sp':'bad'):CONFIG.geese.includes(n)?'sp':'';
 const icon=n=>n===CONFIG.last?'🎉':n===0?'🏠':CONFIG.special[n]?CONFIG.special[n].icon:CONFIG.geese.includes(n)?CONFIG.geeseIcon:'';
-function order(){const rows=[];for(let r=0;r<8;r++){const row=[];for(let c=0;c<8;c++)row.push(r*8+c);if(r%2)row.reverse();rows.unshift(row)}return rows.flat()}
-function draw(){$('board').innerHTML=order().map(n=>`<div class="c ${kind(n)}"><i>${n||''}</i><span>${icon(n)}</span><div class="pw">${pl.filter(p=>p.pos===n).map(p=>`<b class="p" style="background:${p.col}"></b>`).join('')}</div></div>`).join('')}
+function layout(){const C=CONFIG.cols,g=[];let n=0,k=0;
+  while(n<=CONFIG.last){const row=Array(C).fill(-1);for(let c=0;c<C&&n<=CONFIG.last;c++)row[k%2?C-1-c:c]=n++;g.push(row);
+    if(n<=CONFIG.last){const con=Array(C).fill(-1);con[k%2?0:C-1]=n++;g.push(con)}k++}
+  return g.flat()}
+const cells=layout();
+function draw(){let j=0;$('board').innerHTML=cells.map((n,i)=>n<0?`<div class="s">${CONFIG.scenery[(i*i*31+i*17+5)%97%CONFIG.scenery.length]}</div>`:`<div class="c ${kind(n)}"><i>${n||''}</i><span>${icon(n)}</span><div class="pw">${pl.filter(p=>p.pos===n).map(p=>`<b class="p" style="background:${p.col}"></b>`).join('')}</div></div>`).join('')}
 $('names').innerHTML=CONFIG.defaultNames.map((n,i)=>`<div class="row"><b class="p" style="background:${CONFIG.colors[i]}"></b><input id="n${i}" value="${i<2?n:''}" placeholder="${n}" maxlength="14" style="flex:1"></div>`).join('');
 function say(t){$('msg').textContent=t}
 function showTurn(){const p=pl[cur];$('turn').innerHTML=`<b class="p" style="background:${p.col};width:22px"></b>`;$('turn').append('Tocca a '+p.name)}
