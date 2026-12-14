@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b1433">
+<title>Pioggia di stelle</title>
+<meta name="claude:search" content="Un gioco arcade per il telefono: trascini una volpe in fondo allo schermo per raccogliere stelle che cadono ed evitare i sassi. Cielo notturno blu scuro con stelle gialle, punteggio e vite in alto. Simile ai classici giochi di raccolta oggetti.">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@800&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1433;--ink:#f4f6ff;--acc:#f7e463;--hot:#e8452c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{display:block;width:100vw;height:100dvh}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 12px) 18px 0;font-weight:600;font-size:18px;pointer-events:none}
+#hud b{font-family:"Red Hat Display",sans-serif;font-size:28px;color:var(--acc)}
+#menu{position:fixed;inset:0;display:grid;place-content:center;text-align:center;gap:14px;padding:24px;background:rgba(11,20,51,.72)}
+h1{font:800 clamp(36px,10vw,52px)/1.05 "Red Hat Display",sans-serif;margin:0;color:var(--acc)}
+#menu p{margin:0;max-width:30ch;justify-self:center}
+button{font:800 20px "Red Hat Display",sans-serif;min-height:52px;padding:0 32px;border:0;border-radius:26px;background:var(--acc);color:var(--bg);justify-self:center;cursor:pointer}
+button:focus-visible{outline:3px solid #4fc1c6;outline-offset:3px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><span>Punti <b id="sc">0</b></span><span id="lv"></span></div>
+<div id="menu">
+  <h1 id="tt">Pioggia di stelle</h1>
+  <p id="msg">Trascina la volpe col dito. Prendi le stelle, evita i sassi. Le stelle blu danno una vita.</p>
+  <p id="best"></p>
+  <button id="go">Gioca</button>
+</div>
+<script>
+{
+const cv=document.getElementById('c'),x=cv.getContext('2d'),$=id=>document.getElementById(id);
+let W,H,D=devicePixelRatio||1,fox,items,score,lives,t,spawn,run=false,last=0,sky=[];
+let best=0;try{best=+localStorage.getItem('pds-best')||0}catch(e){}
+function size(){W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;x.setTransform(D,0,0,D,0,0);
+  sky=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.4+.3}))}
+addEventListener('resize',size);size();
+function showBest(){$('best').textContent=best?'Record: '+best:''}showBest();
+function start(){fox={x:W/2,y:H-90,tx:W/2};items=[];score=0;lives=3;t=0;spawn=0;run=true;
+  $('menu').classList.add('hide');hud();last=performance.now();requestAnimationFrame(loop)}
+function hud(){$('sc').textContent=score;$('lv').textContent='♥'.repeat(lives)}
+function move(e){if(!run)return;const p=e.touches?e.touches[0]:e;fox.tx=p.clientX;e.preventDefault()}
+cv.addEventListener('touchstart',move,{passive:false});cv.addEventListener('touchmove',move,{passive:false});
+cv.addEventListener('mousemove',move);
+addEventListener('keydown',e=>{if(!run)return;if(e.key==='ArrowLeft')fox.tx-=60;if(e.key==='ArrowRight')fox.tx+=60});
+$('go').addEventListener('click',start);
+function add(){const r=Math.random(),k=r<.05?'life':r<.32?'rock':'star';
+  items.push({k,x:20+Math.random()*(W-40),y:-30,v:(140+t*4)*(.8+Math.random()*.5),a:Math.random()*6})}
+function loop(now){if(!run)return;const dt=Math.min((now-last)/1000,.05);last=now;t+=dt;
+  spawn-=dt;if(spawn<=0){add();spawn=Math.max(.28,.9-t*.012)}
+  fox.tx=Math.max(30,Math.min(W-30,fox.tx));fox.x+=(fox.tx-fox.x)*Math.min(1,dt*14);fox.y=H-90;
+  for(const i of items){i.y+=i.v*dt;i.a+=dt*3;
+    if(Math.abs(i.x-fox.x)<38&&Math.abs(i.y-fox.y)<30){i.dead=1;
+      if(i.k==='star')score++;else if(i.k==='life')lives=Math.min(5,lives+1);else lives--;
+      hud();if(navigator.vibrate&&i.k==='rock')navigator.vibrate(60)}
+    if(i.y>H+30)i.dead=1}
+  items=items.filter(i=>!i.dead);draw();
+  if(lives<=0)return over();requestAnimationFrame(loop)}
+function star(cx,cy,r,a,col){x.save();x.translate(cx,cy);x.rotate(a);x.beginPath();
+  for(let i=0;i<10;i++){const q=i%2?r*.45:r,an=i*Math.PI/5;x.lineTo(Math.sin(an)*q,-Math.cos(an)*q)}
+  x.closePath();x.fillStyle=col;x.shadowColor=col;x.shadowBlur=14;x.fill();x.restore()}
+function draw(){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0b1433');g.addColorStop(1,'#1d2a6b');
+  x.fillStyle=g;x.fillRect(0,0,W,H);x.fillStyle='#fff';
+  for(const s of sky){x.globalAlpha=.4+.4*Math.sin(t*2+s.x);x.beginPath();x.arc(s.x,s.y,s.r,0,7);x.fill()}x.globalAlpha=1;
+  x.fillStyle='#14204f';x.beginPath();x.ellipse(W/2,H+40,W*.9,110,0,0,7);x.fill();
+  for(const i of items){if(i.k==='star')star(i.x,i.y,16,i.a,'#f7e463');else if(i.k==='life')star(i.x,i.y,16,i.a,'#4fc1c6');
+    else{x.save();x.translate(i.x,i.y);x.rotate(i.a*.5);x.fillStyle='#7a6f86';x.beginPath();
+      x.moveTo(-15,-6);x.lineTo(-4,-16);x.lineTo(13,-10);x.lineTo(16,7);x.lineTo(2,15);x.lineTo(-13,10);x.closePath();x.fill();
+      x.fillStyle='#958aa3';x.beginPath();x.arc(-3,-5,4,0,7);x.fill();x.restore()}}
+  drawFox(fox.x,fox.y)}
+function drawFox(fx,fy){x.save();x.translate(fx,fy);
+  const sw=Math.sin(t*8)*4;x.fillStyle='#e8452c';x.beginPath();x.ellipse(30,14+sw*.3,20,9,-.5,0,7);x.fill();
+  x.fillStyle='#fff';x.beginPath();x.ellipse(45,6+sw*.3,7,5,-.5,0,7);x.fill();
+  x.fillStyle='#e8452c';x.beginPath();x.ellipse(0,14,26,18,0,0,7);x.fill();
+  x.beginPath();x.moveTo(-22,-6);x.lineTo(-14,-34);x.lineTo(-4,-12);x.moveTo(22,-6);x.lineTo(14,-34);x.lineTo(4,-12);x.fill();
+  x.beginPath();x.arc(0,-6,22,0,7);x.fill();
+  x.fillStyle='#fff';x.beginPath();x.moveTo(-18,0);x.quadraticCurveTo(0,26,18,0);x.quadraticCurveTo(0,8,-18,0);x.fill();
+  x.fillStyle='#0b1433';x.beginPath();x.arc(-8,-9,3,0,7);x.arc(8,-9,3,0,7);x.fill();x.beginPath();x.arc(0,4,3.5,0,7);x.fill();
+  x.restore()}
+function over(){run=false;if(score>best){best=score;try{localStorage.setItem('pds-best',best)}catch(e){}}
+  $('tt').textContent='Fine partita';$('msg').textContent='Hai raccolto '+score+(score===1?' stella.':' stelle.');
+  showBest();$('go').textContent='Gioca ancora';$('menu').classList.remove('hide')}
+fox={x:W/2,y:H-90,tx:W/2};items=[];t=0;draw();
+}
+</script>
+</body>
+</html>
