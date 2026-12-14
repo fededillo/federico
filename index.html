@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#3a7d44">
 <title>Gioco del quartiere</title>
-<meta name="claude:search" content="Un gioco dell'oca ambientato in un quartiere, da 2 a 4 giocatori sullo stesso telefono. Si parte dalla festa in piazza e vince chi arriva per primo a casa, lungo una strada curva di 63 caselle tra case, parchi, bar e pub, con caselle Bagoli e Sorprese che fanno pescare carte. Gioco da tavolo classico, personalizzabile.">
+<meta name="claude:search" content="Un gioco dell'oca ambientato in un quartiere, da 2 a 4 giocatori sullo stesso telefono. Si parte dalla festa e vince chi arriva per primo a casa, lungo una strada curva di 63 caselle tra case, parchi, bar e pub, con caselle Bagoli e Sorprese che fanno pescare carte. Gioco da tavolo classico, personalizzabile.">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#3a7d44;--ink:#1d1a16;--card:#fff8e7;--acc:#f2b632}
@@ -44,7 +44,7 @@ small{color:#5d564a}
 <body>
 <main>
 <h1>Gioco del quartiere</h1>
-<p style="margin:0;color:#fff;text-align:center">Parti dalla festa in piazza e arriva per primo a casa.</p>
+<p style="margin:0;color:#fff;text-align:center">Parti dalla festa e arriva per primo a casa.</p>
 <div id="board"></div>
 <section id="panel">
   <div id="setup">
@@ -103,7 +103,7 @@ const CONFIG={
     31:{icon:'🚧',art:'lavori',text:'Lavori in corso: resti qui finché un altro non arriva ad aiutarti.',wait:true},
     42:{icon:'↩️',art:'deviazione',text:'Strada chiusa, deviazione: torna alla casella 39.',to:39},
     52:{icon:'🚦',art:'semaforo',text:'Semaforo guasto, ingorgo: resti qui finché un altro non arriva.',wait:true},
-    58:{icon:'🐕',art:'cane',text:'Il cane del vicino ti fa scappare fino alla piazza: torna alla casella 1.',to:1}
+    58:{icon:'🐕',art:'cane',text:'Il cane del vicino ti fa scappare fino alla festa: torna alla casella 1.',to:1}
   }
 };
 /* ============================ */
