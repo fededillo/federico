@@ -73,7 +73,7 @@ const CONFIG={
   geese:[],  /* caselle bicicletta (avanzi di nuovo): vuoto = nessuna */
   /* Caselle Bagoli e Sorprese: chi ci arriva pesca una carta a caso dal mazzo.
      Effetti carta: {move:N} avanti (o indietro se negativo) · {to:N} vai alla casella · {skip:N} salta turni · {again:true} ritira · nessun effetto = solo testo */
-  bagoli:[11,26,44,56],
+  bagoli:[8,11,22,26,29,40,44,50,56],
   bagoliCards:[
     {text:'Ti fermi a chiacchierare con la vicina: torna indietro di 3.',move:-3},
     {text:'Hai dimenticato le chiavi: torna indietro di 5.',move:-5},
@@ -81,7 +81,7 @@ const CONFIG={
     {text:'Si rompe la catena della bici: torna indietro di 2.',move:-2},
     {text:'Fila lunghissima al forno: salti un turno.',skip:1}
   ],
-  sorprese:[3,16,34,47,61],
+  sorprese:[3,13,16,18,34,35,45,47,54,61],
   sorpreseCards:[
     {text:'Un amico ti dà un passaggio in motorino: avanti di 4.',move:4},
     {text:'Trovi 5 euro per terra: tira di nuovo!',again:true},
