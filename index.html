@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#3a7d44">
 <title>Gioco del quartiere</title>
-<meta name="claude:search" content="Un gioco dell'oca ambientato in un quartiere, da 2 a 4 giocatori sullo stesso telefono. Il tabellone è una strada di 63 caselle che serpeggia tra case, parchi, bar e pub, con biciclette, autobus, bar, cantieri, deviazioni, semafori e un cane; si tira il dado e le pedine avanzano fino alla festa in piazza. Gioco da tavolo classico, personalizzabile.">
+<meta name="claude:search" content="Un gioco dell'oca ambientato in un quartiere, da 2 a 4 giocatori sullo stesso telefono. Si parte dalla festa in piazza e vince chi arriva per primo a casa, lungo una strada curva di 63 caselle tra case, parchi, bar e pub, con caselle Bagoli e Sorprese che fanno pescare carte. Gioco da tavolo classico, personalizzabile.">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#3a7d44;--ink:#1d1a16;--card:#fff8e7;--acc:#f2b632}
@@ -44,7 +44,7 @@ small{color:#5d564a}
 <body>
 <main>
 <h1>Gioco del quartiere</h1>
-<p style="margin:0;color:#fff;text-align:center">Parti da casa e arriva per primo alla festa in piazza.</p>
+<p style="margin:0;color:#fff;text-align:center">Parti dalla festa in piazza e arriva per primo a casa.</p>
 <div id="board"></div>
 <section id="panel">
   <div id="setup">
@@ -103,14 +103,14 @@ const CONFIG={
     31:{icon:'🚧',art:'lavori',text:'Lavori in corso: resti qui finché un altro non arriva ad aiutarti.',wait:true},
     42:{icon:'↩️',art:'deviazione',text:'Strada chiusa, deviazione: torna alla casella 39.',to:39},
     52:{icon:'🚦',art:'semaforo',text:'Semaforo guasto, ingorgo: resti qui finché un altro non arriva.',wait:true},
-    58:{icon:'🐕',art:'cane',text:'Il cane del vicino ti insegue fino a casa: torna alla casella 1.',to:1}
+    58:{icon:'🐕',art:'cane',text:'Il cane del vicino ti fa scappare fino alla piazza: torna alla casella 1.',to:1}
   }
 };
 /* ============================ */
 const $=id=>document.getElementById(id);
 let pl=[],cur=0,busy=false;
 const kind=n=>n===CONFIG.last?'end':CONFIG.bagoli.includes(n)?'bag':CONFIG.sorprese.includes(n)?'sur':CONFIG.special[n]?((CONFIG.special[n].to>n||CONFIG.special[n].again)?'sp':'bad'):CONFIG.geese.includes(n)?'sp':'';
-const icon=n=>n===CONFIG.last?'🎉':n===0?'🏠':CONFIG.special[n]?CONFIG.special[n].icon:CONFIG.geese.includes(n)?CONFIG.geeseIcon:'';
+const icon=n=>n===CONFIG.last?'🏠':n===0?'🎉':CONFIG.special[n]?CONFIG.special[n].icon:CONFIG.geese.includes(n)?CONFIG.geeseIcon:'';
 /* Disegni delle caselle speciali, centrati in (x,y), circa 60x60 */
 const SIG={
   casa:(x,y)=>`<rect x="${x-20}" y="${y-4}" width="40" height="26" fill="#f3e2c4" stroke="#7a5a3a" stroke-width="2"/><path d="M${x-26} ${y-2}L${x} ${y-24}L${x+26} ${y-2}Z" fill="#b5523b"/><rect x="${x-5}" y="${y+6}" width="11" height="16" fill="#7a4a2a"/><rect x="${x-16}" y="${y+2}" width="8" height="8" fill="#8fd0ea"/><rect x="${x+9}" y="${y+2}" width="8" height="8" fill="#8fd0ea"/>`,
@@ -127,7 +127,7 @@ const SIG={
   sorpresa:(x,y)=>`<rect x="${x-22}" y="${y-6}" width="44" height="30" fill="#8a3fc2"/><rect x="${x-25}" y="${y-14}" width="50" height="10" fill="#a45ad8"/><rect x="${x-4}" y="${y-14}" width="8" height="38" fill="#f2b632"/><path d="M${x} ${y-14}c-14 -14 -22 -2 -10 0M${x} ${y-14}c14 -14 22 -2 10 0" stroke="#f2b632" stroke-width="4" fill="none"/>`,
   birra:(x,y)=>`<path d="M${x-12} ${y-14}H${x+12}L${x+9} ${y+22}H${x-9}Z" fill="#e8a21b" stroke="#fff" stroke-width="2"/><path d="M${x+12} ${y-6}q12 0 10 12q-2 8 -12 6" stroke="#fff" stroke-width="3" fill="none"/><ellipse cx="${x}" cy="${y-16}" rx="14" ry="6" fill="#fffbea"/><circle cx="${x-8}" cy="${y-20}" r="5" fill="#fffbea"/><circle cx="${x+4}" cy="${y-21}" r="6" fill="#fffbea"/><circle cx="${x-3}" cy="${y+4}" r="1.5" fill="#fff9"/><circle cx="${x+3}" cy="${y+12}" r="1.5" fill="#fff9"/>`
 };
-const art=n=>n===CONFIG.last?'festa':CONFIG.bagoli.includes(n)?'bagoli':CONFIG.sorprese.includes(n)?'sorpresa':n===0?'casa':CONFIG.special[n]?CONFIG.special[n].art:CONFIG.geese.includes(n)?CONFIG.geeseArt:'';
+const art=n=>n===CONFIG.last?'casa':n===0?'festa':CONFIG.bagoli.includes(n)?'bagoli':CONFIG.sorprese.includes(n)?'sorpresa':n===0?'casa':CONFIG.special[n]?CONFIG.special[n].art:CONFIG.geese.includes(n)?CONFIG.geeseArt:'';
 const pick=i=>CONFIG.scenery[(i*i*31+i*17+5)%97%CONFIG.scenery.length];
 const tree=(x,y,r)=>`<circle cx="${x+3}" cy="${y+4}" r="${r}" fill="#0003"/><circle cx="${x}" cy="${y}" r="${r}" fill="#2f7a3a"/><circle cx="${x-r*.3}" cy="${y-r*.3}" r="${r*.55}" fill="#4c9a4a"/>`;
 const shop=(x,y,roof,aw,label)=>`<rect x="${x+12}" y="${y+14}" width="78" height="66" fill="#0003"/><rect x="${x+8}" y="${y+10}" width="78" height="64" fill="${roof}"/><rect x="${x+16}" y="${y+18}" width="20" height="14" fill="#fff3"/>`
@@ -219,7 +219,7 @@ $('roll').addEventListener('click',async()=>{if(busy)return;busy=true;$('roll').
       if(c.skip)p.skip=c.skip;
       if(c.again){busy=false;$('roll').disabled=false;return}
       break}
-    if(p.pos===CONFIG.last){say(log+' 🎉 '+p.name+' arriva alla festa in piazza e vince!');busy=false;return}
+    if(p.pos===CONFIG.last){say(log+' 🏠 '+p.name+' arriva a casa per primo e vince!');busy=false;return}
     if(CONFIG.geese.includes(p.pos)){log+=' '+CONFIG.geeseIcon+' '+CONFIG.geeseText+' '+r+'.';say(log);await wait(500);let n=p.pos+r;if(n>CONFIG.last)n=CONFIG.last-(n-CONFIG.last);await step(p,n);continue}
     const s=CONFIG.special[p.pos];if(!s)break;log+=' '+s.icon+' '+s.text;say(log);
     if(s.to!==undefined){await wait(500);await step(p,s.to);continue}
