@@ -64,20 +64,21 @@ const CONFIG={
   last:63,
   colors:['#d62f2f','#2f6fd6','#e8a400','#8a3fc2'],
   defaultNames:['Rosso','Blu','Giallo','Viola'],
-  geeseIcon:'🚲',geeseText:'Pista ciclabile! Pedali avanti di altre',
+  geeseIcon:'🚲',geeseArt:'bici',geeseText:'Pista ciclabile! Pedali avanti di altre',
   geese:[5,9,14,18,23,27,32,36,41,45,50,54,59],
   cols:9,
   /* Tipi: casa, villa, palazzo, parco, alberi, fontana, bar, pub, pizzeria, negozio. Ripeti un tipo per vederlo più spesso. */
   scenery:['casa','parco','villa','pub','alberi','bar','palazzo','fontana','casa','pub','parco','negozio','villa','alberi','pizzeria','casa'],
+  /* Ogni casella speciale: icon (nei messaggi), art (disegno: casa, festa, bici, bus, caffe, lavori, deviazione, semaforo, cane, albero, birra), text ed effetto */
   special:{
-    24:{icon:'🌳',text:'Scorciatoia nel parco: vai alla casella 30.',to:30},
-    37:{icon:'🍺',text:'Al pub un amico ti offre un passaggio: vai alla casella 40.',to:40},
-    6:{icon:'🚌',text:"Prendi l'autobus: scendi alla casella 12.",to:12},
-    19:{icon:'☕',text:'Ti fermi al bar a chiacchierare: salti un turno.',skip:1},
-    31:{icon:'🚧',text:'Lavori in corso: resti qui finché un altro non arriva ad aiutarti.',wait:true},
-    42:{icon:'↩️',text:'Strada chiusa, deviazione: torna alla casella 39.',to:39},
-    52:{icon:'🚦',text:'Semaforo guasto, ingorgo: resti qui finché un altro non arriva.',wait:true},
-    58:{icon:'🐕',text:'Il cane del vicino ti insegue fino a casa: torna alla casella 1.',to:1}
+    24:{icon:'🌳',art:'albero',text:'Scorciatoia nel parco: vai alla casella 30.',to:30},
+    37:{icon:'🍺',art:'birra',text:'Al pub un amico ti offre un passaggio: vai alla casella 40.',to:40},
+    6:{icon:'🚌',art:'bus',text:"Prendi l'autobus: scendi alla casella 12.",to:12},
+    19:{icon:'☕',art:'caffe',text:'Ti fermi al bar a chiacchierare: salti un turno.',skip:1},
+    31:{icon:'🚧',art:'lavori',text:'Lavori in corso: resti qui finché un altro non arriva ad aiutarti.',wait:true},
+    42:{icon:'↩️',art:'deviazione',text:'Strada chiusa, deviazione: torna alla casella 39.',to:39},
+    52:{icon:'🚦',art:'semaforo',text:'Semaforo guasto, ingorgo: resti qui finché un altro non arriva.',wait:true},
+    58:{icon:'🐕',art:'cane',text:'Il cane del vicino ti insegue fino a casa: torna alla casella 1.',to:1}
   }
 };
 /* ============================ */
@@ -85,6 +86,21 @@ const $=id=>document.getElementById(id);
 let pl=[],cur=0,busy=false;
 const kind=n=>n===CONFIG.last?'end':CONFIG.special[n]?((CONFIG.special[n].to>n||CONFIG.special[n].again)?'sp':'bad'):CONFIG.geese.includes(n)?'sp':'';
 const icon=n=>n===CONFIG.last?'🎉':n===0?'🏠':CONFIG.special[n]?CONFIG.special[n].icon:CONFIG.geese.includes(n)?CONFIG.geeseIcon:'';
+/* Disegni delle caselle speciali, centrati in (x,y), circa 60x60 */
+const SIG={
+  casa:(x,y)=>`<rect x="${x-20}" y="${y-4}" width="40" height="26" fill="#f3e2c4" stroke="#7a5a3a" stroke-width="2"/><path d="M${x-26} ${y-2}L${x} ${y-24}L${x+26} ${y-2}Z" fill="#b5523b"/><rect x="${x-5}" y="${y+6}" width="11" height="16" fill="#7a4a2a"/><rect x="${x-16}" y="${y+2}" width="8" height="8" fill="#8fd0ea"/><rect x="${x+9}" y="${y+2}" width="8" height="8" fill="#8fd0ea"/>`,
+  festa:(x,y)=>`<path d="M${x-28} ${y-18}Q${x} ${y-6} ${x+28} ${y-18}" stroke="#444" stroke-width="1.5" fill="none"/>`+['#d6403a','#2a63b8','#2f9e4b','#f7f4ea','#8a3fc2'].map((c,k)=>{const a=x-22+k*11,b=y-15+(k%4?3:0)+(k==2?3:0);return `<path d="M${a-5} ${b}L${a+5} ${b}L${a} ${b+10}Z" fill="${c}"/>`}).join('')+`<line x1="${x-10}" y1="${y+2}" x2="${x-6}" y2="${y+26}" stroke="#666"/><ellipse cx="${x-12}" cy="${y-2}" rx="9" ry="11" fill="#d6403a"/><line x1="${x+10}" y1="${y+6}" x2="${x+6}" y2="${y+26}" stroke="#666"/><ellipse cx="${x+12}" cy="${y+2}" rx="9" ry="11" fill="#2a63b8"/><circle cx="${x-15}" cy="${y-6}" r="3" fill="#fff8"/>`,
+  bici:(x,y)=>`<g fill="none" stroke="#222" stroke-width="3"><circle cx="${x-14}" cy="${y+8}" r="11"/><circle cx="${x+14}" cy="${y+8}" r="11"/></g><g fill="none" stroke="#d6403a" stroke-width="3.5" stroke-linejoin="round"><path d="M${x-14} ${y+8}L${x-4} ${y-8}L${x+10} ${y-8}L${x+14} ${y+8}M${x-14} ${y+8}L${x+2} ${y+8}L${x-4} ${y-8}M${x+2} ${y+8}L${x+10} ${y-8}"/></g><path d="M${x-8} ${y-14}H${x}M${x+8} ${y-16}L${x+10} ${y-8}M${x+5} ${y-16}H${x+13}" stroke="#222" stroke-width="3" stroke-linecap="round"/>`,
+  bus:(x,y)=>`<rect x="${x-28}" y="${y-16}" width="56" height="30" rx="5" fill="#f2a21b"/><rect x="${x-28}" y="${y+4}" width="56" height="4" fill="#d6403a"/>`+[0,1,2,3].map(k=>`<rect x="${x-24+k*12}" y="${y-12}" width="9" height="11" rx="1" fill="#bfe4f2"/>`).join('')+`<rect x="${x+20}" y="${y-12}" width="6" height="18" fill="#bfe4f2"/><circle cx="${x-15}" cy="${y+15}" r="6" fill="#222"/><circle cx="${x+15}" cy="${y+15}" r="6" fill="#222"/><circle cx="${x-15}" cy="${y+15}" r="2.5" fill="#aaa"/><circle cx="${x+15}" cy="${y+15}" r="2.5" fill="#aaa"/>`,
+  caffe:(x,y)=>`<ellipse cx="${x}" cy="${y+16}" rx="24" ry="6" fill="#fff" stroke="#999" stroke-width="1.5"/><path d="M${x-15} ${y-6}H${x+13}L${x+10} ${y+14}H${x-12}Z" fill="#fff" stroke="#999" stroke-width="1.5"/><path d="M${x+13} ${y-2}q10 2 2 12" stroke="#999" stroke-width="3" fill="none"/><ellipse cx="${x-1}" cy="${y-6}" rx="14" ry="3" fill="#5a3320"/><path d="M${x-6} ${y-12}q-4 -6 0 -12M${x+4} ${y-12}q-4 -6 0 -12" stroke="#bbb" stroke-width="2" fill="none"/>`,
+  lavori:(x,y)=>`<rect x="${x-28}" y="${y-12}" width="38" height="11" fill="#fff" stroke="#c22" stroke-width="1"/>`+[0,1,2,3].map(k=>`<path d="M${x-26+k*10} ${y-12}l6 0l-6 11l-6 0Z" fill="#d6403a"/>`).join('')+`<rect x="${x-25}" y="${y-1}" width="3" height="20" fill="#555"/><rect x="${x+4}" y="${y-1}" width="3" height="20" fill="#555"/><path d="M${x+18} ${y-16}L${x+28} ${y+16}H${x+8}Z" fill="#f27a1b"/><path d="M${x+15} ${y-6}H${x+21}L${x+24} ${y+3}H${x+12}Z" fill="#fff"/><rect x="${x+5}" y="${y+16}" width="26" height="4" fill="#333"/>`,
+  deviazione:(x,y)=>`<circle cx="${x}" cy="${y}" r="24" fill="#1f5fbf" stroke="#fff" stroke-width="3"/><path d="M${x+9} ${y+14}V${y-4}a9 9 0 0 0 -18 0V${y+6}" stroke="#fff" stroke-width="5" fill="none"/><path d="M${x-17} ${y+3}L${x-9} ${y+15}L${x-1} ${y+3}Z" fill="#fff"/>`,
+  semaforo:(x,y)=>`<rect x="${x-3}" y="${y+14}" width="6" height="14" fill="#555"/><rect x="${x-12}" y="${y-28}" width="24" height="44" rx="5" fill="#2b2b2b"/><circle cx="${x}" cy="${y-18}" r="5.5" fill="#ff3b30"/><circle cx="${x}" cy="${y-18}" r="9" fill="#ff3b3044"/><circle cx="${x}" cy="${y-4}" r="5.5" fill="#5a4a1a"/><circle cx="${x}" cy="${y+9}" r="5.5" fill="#1a4a2a"/>`,
+  cane:(x,y)=>`<path d="M${x+18} ${y-2}q10 -6 8 -16" stroke="#8a5a2b" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="${x+2}" cy="${y+2}" rx="18" ry="10" fill="#a0692f"/>`+[-12,-5,9,15].map(a=>`<rect x="${x+a}" y="${y+8}" width="5" height="14" rx="2" fill="#8a5a2b"/>`).join('')+`<circle cx="${x-17}" cy="${y-9}" r="10" fill="#a0692f"/><ellipse cx="${x-26}" cy="${y-5}" rx="7" ry="5" fill="#a0692f"/><circle cx="${x-32}" cy="${y-6}" r="2.5" fill="#222"/><path d="M${x-14} ${y-17}q6 2 4 14q-6 -4 -4 -14Z" fill="#6a4020"/><circle cx="${x-20}" cy="${y-11}" r="2" fill="#222"/><path d="M${x-28} ${y-1}q2 6 5 0" fill="#d6403a"/>`,
+  albero:(x,y)=>`<rect x="${x-3}" y="${y+6}" width="7" height="18" fill="#7a4a2a"/><circle cx="${x}" cy="${y-6}" r="18" fill="#2f7a3a"/><circle cx="${x-9}" cy="${y-1}" r="11" fill="#3d8b45"/><circle cx="${x+8}" cy="${y-13}" r="9" fill="#4c9a4a"/>`,
+  birra:(x,y)=>`<path d="M${x-12} ${y-14}H${x+12}L${x+9} ${y+22}H${x-9}Z" fill="#e8a21b" stroke="#fff" stroke-width="2"/><path d="M${x+12} ${y-6}q12 0 10 12q-2 8 -12 6" stroke="#fff" stroke-width="3" fill="none"/><ellipse cx="${x}" cy="${y-16}" rx="14" ry="6" fill="#fffbea"/><circle cx="${x-8}" cy="${y-20}" r="5" fill="#fffbea"/><circle cx="${x+4}" cy="${y-21}" r="6" fill="#fffbea"/><circle cx="${x-3}" cy="${y+4}" r="1.5" fill="#fff9"/><circle cx="${x+3}" cy="${y+12}" r="1.5" fill="#fff9"/>`
+};
+const art=n=>n===CONFIG.last?'festa':n===0?'casa':CONFIG.special[n]?CONFIG.special[n].art:CONFIG.geese.includes(n)?CONFIG.geeseArt:'';
 function layout(){const C=CONFIG.cols,g=[];let n=0,k=0;
   while(n<=CONFIG.last){const row=Array(C).fill(-1);for(let c=0;c<C&&n<=CONFIG.last;c++)row[k%2?C-1-c:c]=n++;g.push(row);
     if(n<=CONFIG.last){const con=Array(C).fill(-1);con[k%2?0:C-1]=n++;g.push(con)}k++}
@@ -118,10 +134,10 @@ function draw(){
   g+=`<polyline points="${P}" fill="none" stroke="#cfc6b3" stroke-width="96" stroke-linejoin="round" stroke-linecap="round"/>`
     +`<polyline points="${P}" fill="none" stroke="#55585e" stroke-width="76" stroke-linejoin="round" stroke-linecap="round"/>`
     +`<polyline points="${P}" fill="none" stroke="#f1efe6" stroke-width="3" stroke-dasharray="14 12" stroke-linejoin="round"/>`;
-  for(let n=0;n<=CONFIG.last;n++){const[cx,cy]=cen(n),k=kind(n),ic=icon(n);
+  for(let n=0;n<=CONFIG.last;n++){const[cx,cy]=cen(n),k=kind(n),ic=art(n);
     const col=k==='end'?'#f2b632':k==='sp'?'#bfe6b4':k==='bad'?'#f4b9aa':'#f7f4ea';
-    g+=`<circle cx="${cx}" cy="${cy}" r="${ic?27:20}" fill="${col}" stroke="#0005" stroke-width="2"/>`
-      +(ic?`<text x="${cx}" y="${cy+10}" text-anchor="middle" font-size="28">${ic}</text><text x="${cx+24}" y="${cy-22}" text-anchor="middle" font-size="17" font-weight="700" fill="#fff" stroke="#333" stroke-width="3" paint-order="stroke">${n||''}</text>`
+    g+=`${ic?`<rect x="${cx-34}" y="${cy-34}" width="68" height="68" rx="12" fill="${col}" stroke="#0005" stroke-width="2"/>`:`<circle cx="${cx}" cy="${cy}" r="20" fill="${col}" stroke="#0005" stroke-width="2"/>`}`
+      +(ic?SIG[ic](cx,cy)+`<text x="${cx+28}" y="${cy-24}" text-anchor="middle" font-size="17" font-weight="700" fill="#fff" stroke="#333" stroke-width="3" paint-order="stroke">${n||''}</text>`
           :`<text x="${cx}" y="${cy+7}" text-anchor="middle" font-size="20" font-weight="700" fill="#444">${n}</text>`)}
   pl.forEach((p,j)=>{const[cx,cy]=cen(p.pos),a=j*Math.PI/2+.8,o=pl.filter(q=>q.pos===p.pos).length>1?20:0;
     const x=cx+Math.cos(a)*o,y=cy+Math.sin(a)*o;
