@@ -72,15 +72,20 @@ const CONFIG={
   geeseIcon:'🚲',geeseArt:'bici',geeseText:'Pista ciclabile! Pedali avanti di altre',
   geese:[],  /* caselle bicicletta (avanzi di nuovo): vuoto = nessuna */
   /* Caselle Bagoli e Sorprese: chi ci arriva pesca una carta a caso dal mazzo.
-     Effetti carta: {move:N} avanti (o indietro se negativo) · {to:N} vai alla casella · {skip:N} salta turni · {again:true} ritira · nessun effetto = solo testo */
+     Effetti carta: {random:true} penalità a caso da randomPenalties · {move:N} avanti (o indietro se negativo) · {to:N} vai alla casella · {skip:N} salta turni · {again:true} ritira · nessun effetto = solo testo */
   bagoli:[8,11,22,26,29,40,44,50,56],
   bagoliCards:[
     {text:'Ti fermi a chiacchierare con la vicina: torna indietro di 3.',move:-3},
     {text:'Hai dimenticato le chiavi: torna indietro di 5.',move:-5},
     {text:'Il portinaio ti trattiene con le sue storie: salti un turno.',skip:1},
     {text:'Si rompe la catena della bici: torna indietro di 2.',move:-2},
-    {text:'Fila lunghissima al forno: salti un turno.',skip:1}
+    {text:'Fila lunghissima al forno: salti un turno.',skip:1},
+    {text:"Ti fermi al bar per l'ultimo, però poi non trovi dove hai parcheggiato.",random:true},
+    {text:'I carabinieri decidono di fermarti per un controllo, anche se sei a piedi.',random:true},
+    {text:'Non trovi il portafoglio, torni a cercarlo.',random:true}
   ],
+  /* Penalità estratte a caso per le carte con random:true */
+  randomPenalties:[{move:-1},{move:-2},{move:-3},{move:-4},{move:-5},{move:-6},{skip:1},{skip:2}],
   sorprese:[3,13,16,18,34,35,45,47,54,61],
   sorpreseCards:[
     {text:'Un amico ti dà un passaggio in motorino: avanti di 4.',move:4},
@@ -212,7 +217,8 @@ $('roll').addEventListener('click',async()=>{if(busy)return;busy=true;$('roll').
   await step(p,t);
   for(let guard=0;guard<6;guard++){
     const B=CONFIG.bagoli.includes(p.pos),S=CONFIG.sorprese.includes(p.pos);
-    if(B||S){const d=B?CONFIG.bagoliCards:CONFIG.sorpreseCards,c=d[Math.random()*d.length|0];
+    if(B||S){const d=B?CONFIG.bagoliCards:CONFIG.sorpreseCards;let c=d[Math.random()*d.length|0];
+      if(c.random){const q=CONFIG.randomPenalties[Math.random()*CONFIG.randomPenalties.length|0];c={...q,text:c.text+' '+(q.move?'Torna indietro di '+(-q.move)+'.':'Salti '+(q.skip>1?q.skip+' turni.':'un turno.'))}}
       await card(B?'Bagoli!':'Sorpresa!',c.text,B?'cb':'cs');log+=' '+(B?'Bagoli: ':'Sorpresa: ')+c.text;say(log);
       if(c.move){let n=p.pos+c.move;if(n>CONFIG.last)n=CONFIG.last-(n-CONFIG.last);await step(p,Math.max(0,n));continue}
       if(c.to!==undefined){await step(p,c.to);continue}
